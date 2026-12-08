@@ -24,13 +24,17 @@ public static class Startup
         services.AddControllers()
             .AddJsonOptions(options =>
                 options.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter()));
+        // Allows the Next.js frontend to call the API from the browser,
+        // both locally and on Vercel
         services.AddCors(options =>
         {
-            options.AddPolicy("Frontend", builder =>
+            options.AddPolicy("Frontend", policy =>
             {
-                builder.WithOrigins("http://localhost:3000")
-                       .AllowAnyMethod()
-                       .AllowAnyHeader();
+                policy.WithOrigins(
+                          "http://localhost:3000",
+                          "https://stitchcraft-web.vercel.app")
+                      .AllowAnyMethod()
+                      .AllowAnyHeader();
             });
         });
     }
