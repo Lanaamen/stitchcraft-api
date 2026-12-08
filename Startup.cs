@@ -1,6 +1,8 @@
 using Scalar.AspNetCore;
 using Serilog;
 using System.Text.Json.Serialization;
+using Microsoft.EntityFrameworkCore;
+using Stitchcraft.Api.Data;
 
 namespace Stitchcraft.Api;
 
@@ -12,6 +14,9 @@ public static class Startup
     {
         // Connects the ILogger in the controllers to serilog
         services.AddSerilog();
+        // Connects to the PostgreSQL database on Neon, the connection string is in user secrets
+services.AddDbContext<AppDbContext>(options =>
+    options.UseNpgsql(configuration.GetConnectionString("Default")));
         // Creates an OpenAPI description of all endpoints
         services.AddOpenApi();
         // Registers the controllers as well
