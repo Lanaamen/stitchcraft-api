@@ -15,8 +15,8 @@ public static class Startup
         // Connects the ILogger in the controllers to serilog
         services.AddSerilog();
         // Connects to the PostgreSQL database on Neon, the connection string is in user secrets
-services.AddDbContext<AppDbContext>(options =>
-    options.UseNpgsql(configuration.GetConnectionString("Default")));
+        services.AddDbContext<AppDbContext>(options =>
+            options.UseNpgsql(configuration.GetConnectionString("Default")));
         // Creates an OpenAPI description of all endpoints
         services.AddOpenApi();
         // Registers the controllers as well
@@ -24,6 +24,15 @@ services.AddDbContext<AppDbContext>(options =>
         services.AddControllers()
             .AddJsonOptions(options =>
                 options.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter()));
+        services.AddCors(options =>
+        {
+            options.AddPolicy("Frontend", builder =>
+            {
+                builder.WithOrigins("http://localhost:3000")
+                       .AllowAnyMethod()
+                       .AllowAnyHeader();
+            });
+        });
     }
 
     // Configures the HTTP request pipeline
@@ -35,6 +44,7 @@ services.AddDbContext<AppDbContext>(options =>
             app.MapOpenApi();
             app.MapScalarApiReference();
         }
+        app.UseCors("Frontend");
 
         // Tells it to use the controllers
         app.MapControllers();
