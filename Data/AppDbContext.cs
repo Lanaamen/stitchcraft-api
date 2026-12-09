@@ -13,7 +13,6 @@ public class AppDbContext : IdentityDbContext<User, IdentityRole<int>, int>
     public AppDbContext(DbContextOptions<AppDbContext> options) : base(options)
     {
     }
-
     public DbSet<Pattern> Patterns => Set<Pattern>();
     public DbSet<PatternRow> PatternRows => Set<PatternRow>();
     public DbSet<Project> Projects => Set<Project>();
@@ -21,9 +20,7 @@ public class AppDbContext : IdentityDbContext<User, IdentityRole<int>, int>
 
     protected override void OnModelCreating(ModelBuilder builder)
     {
-        // Must be called first, so Identity can set up its own tables
         base.OnModelCreating(builder);
-
         // Pattern: belongs to a user, deleted together with the user
         builder.Entity<Pattern>(entity =>
         {
