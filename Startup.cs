@@ -9,6 +9,7 @@ using Stitchcraft.Api.Data;
 using Stitchcraft.Api.Entities;
 using Stitchcraft.Api.Settings;
 using Stitchcraft.Api.Services;
+using Stitchcraft.Api.Repositories;
 
 namespace Stitchcraft.Api;
 
@@ -92,6 +93,7 @@ public static class Startup
         services.AddAuthorization();
         // Creates JWT tokens when users log in or register
         services.AddScoped<ITokenService, TokenService>();
+        services.AddScoped<IPatternRepository, PatternRepository>();
     }
 
     // Configures the HTTP request pipeline
