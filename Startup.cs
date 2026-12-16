@@ -94,6 +94,7 @@ public static class Startup
         // Creates JWT tokens when users log in or register
         services.AddScoped<ITokenService, TokenService>();
         services.AddScoped<IPatternRepository, PatternRepository>();
+        services.AddScoped<IProjectRepository, ProjectRepository>();
     }
 
     // Configures the HTTP request pipeline
