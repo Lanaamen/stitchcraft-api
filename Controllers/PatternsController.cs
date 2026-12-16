@@ -125,7 +125,23 @@ public class PatternsController : ControllerBase
 
         _logger.LogInformation("Pattern {PatternId} updated", id);
 
-        return NoContent(); // 204 – it worked, nothing to send back
+        return NoContent();
+    }
+    // ---------- DELETE ----------
+
+    // DELETE /api/patterns/5
+    [HttpDelete("{id:int}")]
+    public async Task<IActionResult> Delete(int id)
+    {
+        // You can only delete your own patterns
+        var pattern = await _patterns.GetByIdAsync(id, GetUserId());
+        if (pattern is null) return NotFound();
+
+        await _patterns.DeleteAsync(pattern);
+
+        _logger.LogInformation("Pattern {PatternId} deleted", id);
+
+        return NoContent();
     }
 
     // ---------- HELPERS ----------

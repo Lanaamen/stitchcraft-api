@@ -75,4 +75,11 @@ public class PatternRepository : IPatternRepository
         await _context.SaveChangesAsync();
         await transaction.CommitAsync();
     }
+
+    // Deletes the pattern. The database deletes its rows, projects and ticked rows too
+    public async Task DeleteAsync(Pattern pattern)
+    {
+        _context.Patterns.Remove(pattern);
+        await _context.SaveChangesAsync();
+    }
 }

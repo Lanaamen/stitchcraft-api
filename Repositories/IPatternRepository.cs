@@ -9,4 +9,5 @@ public interface IPatternRepository
     Task AddAsync(Pattern pattern);
     Task<bool> HasProjectsAsync(int patternId);
     Task UpdateAsync(Pattern pattern, List<string>? newRows);
+    Task DeleteAsync(Pattern pattern);
 }
