@@ -4,5 +4,8 @@ namespace Stitchcraft.Api.Repositories;
 
 public interface IProjectRepository
 {
+    Task<Project?> GetByIdAsync(int id, int userId);
+    Task<List<Project>> GetAllForUserAsync(int userId);
     Task AddAsync(Project project);
+    Task SaveChangesAsync();
 }

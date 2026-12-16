@@ -1,3 +1,4 @@
+using Microsoft.EntityFrameworkCore;
 using Stitchcraft.Api.Data;
 using Stitchcraft.Api.Entities;
 
@@ -12,11 +13,37 @@ public class ProjectRepository : IProjectRepository
         _context = context;
     }
 
-    // Saves the project and all its RowProgress in one go,
-    // since they are in project.RowProgress
+    // Gets a project with its pattern and every RowProgress with its PatternRow. 
+    // Returns null if the id doesn't exist OR belongs to someone else
+    public async Task<Project?> GetByIdAsync(int id, int userId)
+    {
+        return await _context.Projects
+            .Include(p => p.Pattern)
+            .Include(p => p.RowProgress)
+                .ThenInclude(r => r.PatternRow)
+            .FirstOrDefaultAsync(p => p.Id == id && p.UserId == userId);
+    }
+
+    // All the user's projects, the one opened most recently first
+    // so the home page can just take the first unfinished one
+    public async Task<List<Project>> GetAllForUserAsync(int userId)
+    {
+        return await _context.Projects
+            .Include(p => p.Pattern)
+            .Include(p => p.RowProgress)
+            .Where(p => p.UserId == userId)
+            .OrderByDescending(p => p.LastOpenedAt)
+            .ToListAsync();
+    }
+
+    // Saves the project and all its RowProgress in one go
     public async Task AddAsync(Project project)
     {
         _context.Projects.Add(project);
+        await _context.SaveChangesAsync();
+    }
+    public async Task SaveChangesAsync()
+    {
         await _context.SaveChangesAsync();
     }
 }
