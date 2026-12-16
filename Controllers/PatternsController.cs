@@ -7,7 +7,7 @@ using Stitchcraft.Api.Repositories;
 
 namespace Stitchcraft.Api.Controllers;
 
-[Authorize] // Every endpoint here needs a valid token
+[Authorize]
 [ApiController]
 [Route("api/patterns")]
 public class PatternsController : ControllerBase
@@ -21,10 +21,12 @@ public class PatternsController : ControllerBase
         _logger = logger;
     }
 
-    // Reads the user id from the token ("sub")
+    // The user id is in the "sub" claim of the JWT
     private int GetUserId() => int.Parse(User.FindFirstValue("sub")!);
 
-    // GET /api/patterns – all my patterns
+    // ---------- GET ----------
+
+    // GET /api/patterns
     [HttpGet]
     public async Task<ActionResult<List<PatternDto>>> GetAll()
     {
@@ -43,28 +45,25 @@ public class PatternsController : ControllerBase
         return Ok(result);
     }
 
-    // GET /api/patterns/5 – one pattern with rows
+    // GET /api/patterns/5
     [HttpGet("{id:int}")]
     public async Task<ActionResult<PatternDetailDto>> GetById(int id)
     {
         var pattern = await _patterns.GetByIdAsync(id, GetUserId());
 
-        // Not found, or someone else's → 404 (we don't say which)
+        // 404 also for other people's patterns, so ids can't be guessed
         if (pattern is null) return NotFound();
 
         return Ok(ToDetailDto(pattern));
     }
 
-    // POST /api/patterns – create a pattern with rows
+    // ---------- CREATE ----------
+
+    // POST /api/patterns
     [HttpPost]
     public async Task<ActionResult<PatternDetailDto>> Create(CreatePatternDto dto)
     {
-        // Clean the rows: trim spaces and skip empty lines
-        var rows = dto.Rows
-            .Select(r => r.Trim())
-            .Where(r => r != "")
-            .ToList();
-
+        var rows = CleanRows(dto.Rows);
         if (rows.Count == 0)
             return BadRequest(new { errors = new[] { "Add at least one row." } });
 
@@ -76,7 +75,6 @@ public class PatternsController : ControllerBase
             Yarn = dto.Yarn,
             HookSize = dto.HookSize,
             Description = dto.Description,
-            // Row number = place in the list + 1 (so it starts at 1)
             Rows = rows.Select((text, index) => new PatternRow
             {
                 RowNumber = index + 1,
@@ -88,11 +86,54 @@ public class PatternsController : ControllerBase
 
         _logger.LogInformation("Pattern {PatternId} created by user {UserId}", pattern.Id, pattern.UserId);
 
-        // 201 Created + the address of the new pattern
         return CreatedAtAction(nameof(GetById), new { id = pattern.Id }, ToDetailDto(pattern));
     }
 
-    // Turns an entity into a DTO (used by GetById and Create)
+    // ---------- UPDATE ----------
+
+    // PUT /api/patterns/5
+    [HttpPut("{id:int}")]
+    public async Task<IActionResult> Update(int id, UpdatePatternDto dto)
+    {
+        var pattern = await _patterns.GetByIdAsync(id, GetUserId());
+        if (pattern is null) return NotFound();
+
+        var rows = CleanRows(dto.Rows);
+        if (rows.Count == 0)
+            return BadRequest(new { errors = new[] { "Add at least one row." } });
+
+        // Only touch the rows if they actually changed
+        var oldRows = pattern.Rows.OrderBy(r => r.RowNumber).Select(r => r.Instruction);
+        var rowsChanged = !rows.SequenceEqual(oldRows);
+
+        if (rowsChanged && await _patterns.HasProjectsAsync(id))
+        {
+            return Conflict(new
+            {
+                errors = new[] { "This pattern is used in a project, so the rows can't be changed. You can still change the title and info." }
+            });
+        }
+
+        pattern.Title = dto.Title.Trim();
+        pattern.Craft = dto.Craft;
+        pattern.Yarn = dto.Yarn;
+        pattern.HookSize = dto.HookSize;
+        pattern.Description = dto.Description;
+        pattern.UpdatedAt = DateTime.UtcNow;
+
+        await _patterns.UpdateAsync(pattern, rowsChanged ? rows : null);
+
+        _logger.LogInformation("Pattern {PatternId} updated", id);
+
+        return NoContent(); // 204 – it worked, nothing to send back
+    }
+
+    // ---------- HELPERS ----------
+
+    // Patterns are often pasted, so trim spaces and skip empty lines
+    private static List<string> CleanRows(List<string> rows) =>
+        rows.Select(r => r.Trim()).Where(r => r != "").ToList();
+
     private static PatternDetailDto ToDetailDto(Pattern p) => new()
     {
         Id = p.Id,
