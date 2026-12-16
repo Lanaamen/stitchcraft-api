@@ -5,4 +5,6 @@ namespace Stitchcraft.Api.Repositories;
 public interface IPatternRepository
 {
     Task<List<Pattern>> GetAllForUserAsync(int userId);
+    Task<Pattern?> GetByIdAsync(int id, int userId);
+    Task AddAsync(Pattern pattern);
 }

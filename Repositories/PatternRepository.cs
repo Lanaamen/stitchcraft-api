@@ -21,4 +21,19 @@ public class PatternRepository : IPatternRepository
             .OrderByDescending(p => p.CreatedAt)
             .ToListAsync();
     }
+
+    // One pattern with its rows – only if it belongs to the user
+    public async Task<Pattern?> GetByIdAsync(int id, int userId)
+    {
+        return await _context.Patterns
+            .Include(p => p.Rows.OrderBy(r => r.RowNumber))
+            .FirstOrDefaultAsync(p => p.Id == id && p.UserId == userId);
+    }
+
+    // Saves a new pattern (EF saves the rows at the same time)
+    public async Task AddAsync(Pattern pattern)
+    {
+        _context.Patterns.Add(pattern);
+        await _context.SaveChangesAsync();
+    }
 }

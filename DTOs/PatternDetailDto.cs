@@ -1,0 +1,16 @@
+using Stitchcraft.Api.Entities;
+
+namespace Stitchcraft.Api.DTOs;
+
+// One pattern with all its rows
+public class PatternDetailDto
+{
+    public int Id { get; set; }
+    public string Title { get; set; } = string.Empty;
+    public CraftType Craft { get; set; }
+    public string? Yarn { get; set; }
+    public string? HookSize { get; set; }
+    public string? Description { get; set; }
+    public DateTime CreatedAt { get; set; }
+    public List<PatternRowDto> Rows { get; set; } = new();
+}
