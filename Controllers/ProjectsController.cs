@@ -49,7 +49,7 @@ public class ProjectsController : ControllerBase
 
         return Ok(result);
     }
-    
+
     // GET /api/projects/5
     [HttpGet("{id:int}")]
     public async Task<ActionResult<ProjectDetailDto>> GetById(int id)
@@ -132,6 +132,22 @@ public class ProjectsController : ControllerBase
 
         if (project.IsFinished)
             _logger.LogInformation("Project {ProjectId} finished", id);
+
+        return NoContent();
+    }
+
+    // ---------- DELETE ----------
+
+    // DELETE /api/projects/5
+    [HttpDelete("{id:int}")]
+    public async Task<IActionResult> Delete(int id)
+    {
+        var project = await _projects.GetByIdAsync(id, GetUserId());
+        if (project is null) return NotFound();
+
+        await _projects.DeleteAsync(project);
+
+        _logger.LogInformation("Project {ProjectId} deleted", id);
 
         return NoContent();
     }

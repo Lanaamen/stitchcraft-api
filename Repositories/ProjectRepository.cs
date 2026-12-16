@@ -42,6 +42,14 @@ public class ProjectRepository : IProjectRepository
         _context.Projects.Add(project);
         await _context.SaveChangesAsync();
     }
+
+    // Deletes the project and its ticked rows.
+    public async Task DeleteAsync(Project project)
+    {
+        _context.Projects.Remove(project);
+        await _context.SaveChangesAsync();
+    }
+
     public async Task SaveChangesAsync()
     {
         await _context.SaveChangesAsync();
