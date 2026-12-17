@@ -187,15 +187,22 @@ public class ProjectsController : ControllerBase
                 var number = 0;
                 foreach (var row in section.Rows)
                 {
-                    if (!progress.TryGetValue((row.Id, r), out var rp)) continue;
-                    number++;
-                    rows.Add(new ProjectRowDto
+                    var count = RowText.RowCount(row.Instruction);
+                    var text = RowText.WithoutPrefix(row.Instruction);
+
+                    // "Rows 4-46: sc around" becomes Row 4, Row 5 … Row 46, all "sc around"
+                    for (var k = 1; k <= count; k++)
                     {
-                        RowProgressId = rp.Id,
-                        RowNumber = number,
-                        Instruction = row.Instruction,
-                        IsDone = rp.IsDone
-                    });
+                        if (!progress.TryGetValue((row.Id, (r - 1) * count + k), out var rp)) continue;
+                        number++;
+                        rows.Add(new ProjectRowDto
+                        {
+                            RowProgressId = rp.Id,
+                            RowNumber = number,
+                            Instruction = text,
+                            IsDone = rp.IsDone
+                        });
+                    }
                 }
             }
         }
@@ -212,19 +219,29 @@ public class ProjectsController : ControllerBase
         };
     }
 
-    // One checkbox per real row – and one extra round of checkboxes for every
-    // repeat, so "# Sleeves x2" with 3 rows gives 6 boxes to tick
+    // One checkbox per round. A range row ("Rows 4-46") gives one box per round,
+    // and a repeated section ("# Sleeves x2") gives a whole new set of boxes.
+    // Repeat = "which time this row appears": 1, 2, 3...
     private static List<RowProgress> BuildRowProgress(IEnumerable<PatternRow> patternRows)
     {
         var result = new List<RowProgress>();
         var sectionRows = new List<PatternRow>();
-        var repeat = 1;
+        var sectionRepeat = 1;
 
         void AddSection()
         {
-            for (var r = 1; r <= repeat; r++)
+            for (var r = 1; r <= sectionRepeat; r++)
                 foreach (var row in sectionRows)
-                    result.Add(new RowProgress { PatternRowId = row.Id, Repeat = r, IsDone = false });
+                {
+                    var count = RowText.RowCount(row.Instruction);
+                    for (var k = 1; k <= count; k++)
+                        result.Add(new RowProgress
+                        {
+                            PatternRowId = row.Id,
+                            Repeat = (r - 1) * count + k,
+                            IsDone = false
+                        });
+                }
             sectionRows.Clear();
         }
 
@@ -232,15 +249,15 @@ public class ProjectsController : ControllerBase
         {
             if (RowText.IsHeading(row.Instruction))
             {
-                AddSection();                                  // Finish the section before
-                repeat = RowText.RepeatCount(row.Instruction); // and start a new one
+                AddSection();
+                sectionRepeat = RowText.RepeatCount(row.Instruction);
             }
             else
             {
                 sectionRows.Add(row);
             }
         }
-        AddSection(); // The last section
+        AddSection();
 
         return result;
     }
