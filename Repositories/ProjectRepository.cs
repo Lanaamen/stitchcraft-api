@@ -19,8 +19,12 @@ public class ProjectRepository : IProjectRepository
     {
         return await _context.Projects
             .Include(p => p.Pattern)
+                .ThenInclude(pt => pt.Rows)
             .Include(p => p.RowProgress)
                 .ThenInclude(r => r.PatternRow)
+            // Two lists at once: fetch them in separate queries instead of
+            // one big joined one, where every row is multiplied by every other
+            .AsSplitQuery()
             .FirstOrDefaultAsync(p => p.Id == id && p.UserId == userId);
     }
 

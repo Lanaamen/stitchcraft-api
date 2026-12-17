@@ -7,4 +7,5 @@ public class ProjectRowDto
     public int RowNumber { get; set; }
     public string Instruction { get; set; } = string.Empty;
     public bool IsDone { get; set; }
+    public bool IsHeading { get; set; } // true = a section title, no checkbox
 }

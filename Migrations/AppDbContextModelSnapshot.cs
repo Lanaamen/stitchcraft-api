@@ -275,11 +275,16 @@ namespace Stitchcraft.Api.Migrations
                     b.Property<int>("ProjectId")
                         .HasColumnType("integer");
 
+                    b.Property<int>("Repeat")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasDefaultValue(1);
+
                     b.HasKey("Id");
 
                     b.HasIndex("PatternRowId");
 
-                    b.HasIndex("ProjectId", "PatternRowId")
+                    b.HasIndex("ProjectId", "PatternRowId", "Repeat")
                         .IsUnique();
 
                     b.ToTable("RowProgress");

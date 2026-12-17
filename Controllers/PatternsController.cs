@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Mvc;
 using Stitchcraft.Api.DTOs;
 using Stitchcraft.Api.Entities;
 using Stitchcraft.Api.Repositories;
+using Stitchcraft.Api.Helpers;
 
 namespace Stitchcraft.Api.Controllers;
 
@@ -64,8 +65,9 @@ public class PatternsController : ControllerBase
     public async Task<ActionResult<PatternDetailDto>> Create(CreatePatternDto dto)
     {
         var rows = CleanRows(dto.Rows);
-        if (rows.Count == 0)
-            return BadRequest(new { errors = new[] { "Add at least one row." } });
+        // Headings alone aren't a pattern, there must be something to tick
+        if (!rows.Any(r => !RowText.IsHeading(r)))
+            return BadRequest(new { errors = new[] { "Add at least one row (not only headings)." } });
 
         var pattern = new Pattern
         {
@@ -99,8 +101,9 @@ public class PatternsController : ControllerBase
         if (pattern is null) return NotFound();
 
         var rows = CleanRows(dto.Rows);
-        if (rows.Count == 0)
-            return BadRequest(new { errors = new[] { "Add at least one row." } });
+        // Headings alone aren't a pattern, there must be something to tick
+        if (!rows.Any(r => !RowText.IsHeading(r)))
+            return BadRequest(new { errors = new[] { "Add at least one row (not only headings)." } });
 
         // Only touch the rows if they actually changed
         var oldRows = pattern.Rows.OrderBy(r => r.RowNumber).Select(r => r.Instruction);

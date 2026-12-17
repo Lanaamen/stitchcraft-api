@@ -11,6 +11,8 @@ public class RowProgress
     // The row in the pattern that the progress is for
     public int PatternRowId { get; set; }
     public PatternRow PatternRow { get; set; } = null!;
+    // Which time through the section: 1 for the first sleeve, 2 for the second
+    public int Repeat { get; set; } = 1;
     public bool IsDone { get; set; }
     // When the row was ticked off, empty if not done
     public DateTime? CompletedAt { get; set; }

@@ -75,8 +75,11 @@ public class AppDbContext : IdentityDbContext<User, IdentityRole<int>, int>
                 .HasForeignKey(rp => rp.PatternRowId)
                 .OnDelete(DeleteBehavior.Cascade);
 
-            // Each row can only have one progress entry per project
-            entity.HasIndex(rp => new { rp.ProjectId, rp.PatternRowId }).IsUnique();
+            // Each row can have one progress entry per project AND per repeat,
+            // so a sleeve row can be ticked separately for sleeve 1 and sleeve 2
+            entity.HasIndex(rp => new { rp.ProjectId, rp.PatternRowId, rp.Repeat }).IsUnique();
+
+            entity.Property(rp => rp.Repeat).HasDefaultValue(1);
         });
     }
 }

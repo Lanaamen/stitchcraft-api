@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Mvc;
 using Stitchcraft.Api.DTOs;
 using Stitchcraft.Api.Entities;
 using Stitchcraft.Api.Repositories;
+using Stitchcraft.Api.Helpers;
 
 namespace Stitchcraft.Api.Controllers;
 
@@ -86,14 +87,7 @@ public class ProjectsController : ControllerBase
             PatternId = pattern.Id,
             StartedAt = now,
             LastOpenedAt = now,
-            // One unticked box per row in the pattern
-            RowProgress = pattern.Rows
-                .Select(row => new RowProgress
-                {
-                    PatternRowId = row.Id,
-                    IsDone = false
-                })
-                .ToList()
+            RowProgress = BuildRowProgress(pattern.Rows)
         };
 
         await _projects.AddAsync(project);
@@ -154,23 +148,100 @@ public class ProjectsController : ControllerBase
 
     // ---------- HELPERS ----------
 
-    private static ProjectDetailDto ToDetailDto(Project p) => new()
+    // Builds the row list from the pattern, one round per repeat:
+    // "Sleeves – 1 of 2", its rows, "Sleeves – 2 of 2", its rows.
+    // Row numbers start over at 1 in every round.
+    private static ProjectDetailDto ToDetailDto(Project p)
     {
-        Id = p.Id,
-        PatternId = p.PatternId,
-        PatternTitle = p.Pattern.Title,
-        IsFinished = p.IsFinished,
-        DoneRows = p.RowProgress.Count(r => r.IsDone),
-        TotalRows = p.RowProgress.Count,
-        Rows = p.RowProgress
-            .OrderBy(r => r.PatternRow.RowNumber)
-            .Select(r => new ProjectRowDto
+        var progress = p.RowProgress.ToDictionary(r => (r.PatternRowId, r.Repeat));
+        var rows = new List<ProjectRowDto>();
+
+        // Split the pattern into sections first
+        var sections = new List<(string? Title, int Repeat, List<PatternRow> Rows)>
+        {
+            (null, 1, new List<PatternRow>())
+        };
+        foreach (var row in p.Pattern.Rows.OrderBy(r => r.RowNumber))
+        {
+            if (RowText.IsHeading(row.Instruction))
+                sections.Add((RowText.HeadingTitle(row.Instruction), RowText.RepeatCount(row.Instruction), new List<PatternRow>()));
+            else
+                sections[^1].Rows.Add(row);
+        }
+
+        foreach (var section in sections)
+        {
+            for (var r = 1; r <= section.Repeat; r++)
             {
-                RowProgressId = r.Id,
-                RowNumber = r.PatternRow.RowNumber,
-                Instruction = r.PatternRow.Instruction,
-                IsDone = r.IsDone
-            })
-            .ToList()
-    };
+                if (section.Title is not null)
+                {
+                    rows.Add(new ProjectRowDto
+                    {
+                        IsHeading = true,
+                        Instruction = section.Repeat > 1
+                            ? $"{section.Title} – {r} of {section.Repeat}"
+                            : section.Title
+                    });
+                }
+
+                var number = 0;
+                foreach (var row in section.Rows)
+                {
+                    if (!progress.TryGetValue((row.Id, r), out var rp)) continue;
+                    number++;
+                    rows.Add(new ProjectRowDto
+                    {
+                        RowProgressId = rp.Id,
+                        RowNumber = number,
+                        Instruction = row.Instruction,
+                        IsDone = rp.IsDone
+                    });
+                }
+            }
+        }
+
+        return new ProjectDetailDto
+        {
+            Id = p.Id,
+            PatternId = p.PatternId,
+            PatternTitle = p.Pattern.Title,
+            IsFinished = p.IsFinished,
+            DoneRows = p.RowProgress.Count(r => r.IsDone),
+            TotalRows = p.RowProgress.Count,
+            Rows = rows
+        };
+    }
+
+    // One checkbox per real row – and one extra round of checkboxes for every
+    // repeat, so "# Sleeves x2" with 3 rows gives 6 boxes to tick
+    private static List<RowProgress> BuildRowProgress(IEnumerable<PatternRow> patternRows)
+    {
+        var result = new List<RowProgress>();
+        var sectionRows = new List<PatternRow>();
+        var repeat = 1;
+
+        void AddSection()
+        {
+            for (var r = 1; r <= repeat; r++)
+                foreach (var row in sectionRows)
+                    result.Add(new RowProgress { PatternRowId = row.Id, Repeat = r, IsDone = false });
+            sectionRows.Clear();
+        }
+
+        foreach (var row in patternRows.OrderBy(r => r.RowNumber))
+        {
+            if (RowText.IsHeading(row.Instruction))
+            {
+                AddSection();                                  // Finish the section before
+                repeat = RowText.RepeatCount(row.Instruction); // and start a new one
+            }
+            else
+            {
+                sectionRows.Add(row);
+            }
+        }
+        AddSection(); // The last section
+
+        return result;
+    }
 }
