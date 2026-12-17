@@ -19,6 +19,8 @@ public class CreatePatternDto
     public string? HookSize { get; set; }
 
     public string? Description { get; set; }
+    [StringLength(500)]
+    public string? SourceUrl { get; set; }
 
     // One string per row, in order
     [Required]

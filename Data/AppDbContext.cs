@@ -25,6 +25,7 @@ public class AppDbContext : IdentityDbContext<User, IdentityRole<int>, int>
         builder.Entity<Pattern>(entity =>
         {
             entity.Property(p => p.Title).HasMaxLength(200).IsRequired();
+            entity.Property(p => p.SourceUrl).HasMaxLength(500);
             // Saves the enum as text ("Crochet"/"Knit") so the database is easier to read
             entity.Property(p => p.Craft).HasConversion<string>().HasMaxLength(20);
 

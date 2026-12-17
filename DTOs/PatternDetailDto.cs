@@ -11,6 +11,7 @@ public class PatternDetailDto
     public string? Yarn { get; set; }
     public string? HookSize { get; set; }
     public string? Description { get; set; }
+    public string? SourceUrl { get; set; }
     public DateTime CreatedAt { get; set; }
     public List<PatternRowDto> Rows { get; set; } = new();
 }

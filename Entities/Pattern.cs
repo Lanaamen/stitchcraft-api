@@ -11,6 +11,8 @@ public class Pattern
     public string? Yarn { get; set; }
     public string? HookSize { get; set; }
     public string? Description { get; set; }
+    // Where the pattern comes from (optional)
+    public string? SourceUrl { get; set; }
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
     public DateTime UpdatedAt { get; set; } = DateTime.UtcNow;
     // The rows of the pattern, in order

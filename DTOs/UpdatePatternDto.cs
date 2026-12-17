@@ -19,6 +19,8 @@ public class UpdatePatternDto
     public string? HookSize { get; set; }
 
     public string? Description { get; set; }
+    [StringLength(500)]
+    public string? SourceUrl { get; set; }
 
     [Required]
     [MinLength(1, ErrorMessage = "Add at least one row.")]

@@ -176,6 +176,10 @@ namespace Stitchcraft.Api.Migrations
                     b.Property<string>("HookSize")
                         .HasColumnType("text");
 
+                    b.Property<string>("SourceUrl")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
                     b.Property<string>("Title")
                         .IsRequired()
                         .HasMaxLength(200)

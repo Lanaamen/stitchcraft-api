@@ -69,6 +69,8 @@ public class PatternsController : ControllerBase
         if (!rows.Any(r => !RowText.IsHeading(r)))
             return BadRequest(new { errors = new[] { "Add at least one row (not only headings)." } });
 
+        if (!TryCleanUrl(dto.SourceUrl, out var sourceUrl))
+            return BadRequest(new { errors = new[] { "The link must start with http:// or https://" } });
         var pattern = new Pattern
         {
             UserId = GetUserId(),
@@ -77,6 +79,7 @@ public class PatternsController : ControllerBase
             Yarn = dto.Yarn,
             HookSize = dto.HookSize,
             Description = dto.Description,
+            SourceUrl = sourceUrl,
             Rows = rows.Select((text, index) => new PatternRow
             {
                 RowNumber = index + 1,
@@ -122,6 +125,7 @@ public class PatternsController : ControllerBase
         pattern.Yarn = dto.Yarn;
         pattern.HookSize = dto.HookSize;
         pattern.Description = dto.Description;
+        pattern.SourceUrl = dto.SourceUrl;
         pattern.UpdatedAt = DateTime.UtcNow;
 
         await _patterns.UpdateAsync(pattern, rowsChanged ? rows : null);
@@ -161,6 +165,7 @@ public class PatternsController : ControllerBase
         Yarn = p.Yarn,
         HookSize = p.HookSize,
         Description = p.Description,
+        SourceUrl = p.SourceUrl,
         CreatedAt = p.CreatedAt,
         Rows = p.Rows
             .OrderBy(r => r.RowNumber)
@@ -171,4 +176,20 @@ public class PatternsController : ControllerBase
                 Instruction = r.Instruction
             }).ToList()
     };
+
+    // Only real web links (http/https) are allowed.
+    // Returns true if the link is OK; empty becomes null.
+    private static bool TryCleanUrl(string? input, out string? url)
+    {
+        url = null;
+        if (string.IsNullOrWhiteSpace(input)) return true;
+
+        if (Uri.TryCreate(input.Trim(), UriKind.Absolute, out var uri)
+            && (uri.Scheme == Uri.UriSchemeHttp || uri.Scheme == Uri.UriSchemeHttps))
+        {
+            url = uri.ToString();
+            return true;
+        }
+        return false;
+    }
 }
