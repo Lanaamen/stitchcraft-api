@@ -15,6 +15,15 @@ namespace Stitchcraft.Api;
 
 public static class Startup
 {
+    // ---------- CORS ----------
+    // The names of the two CORS policies, so I don't misspell them below
+    private const string FrontendPolicy = "Frontend";
+    private const string FrontendDevPolicy = "FrontendDev";
+
+    // The only methods and headers my frontend actually uses
+    private static readonly string[] AllowedMethods = ["GET", "POST", "PUT", "PATCH", "DELETE"];
+    private static readonly string[] AllowedHeaders = ["Content-Type", "Authorization"];
+
     // Registers services needed in the app, such as Serilog and controllers
     public static void ConfigureServices(IServiceCollection services, IConfiguration configuration)
     {
@@ -34,17 +43,22 @@ public static class Startup
             .AddJsonOptions(options =>
                 options.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter()));
 
-        // Allows the Next.js frontend to call the API from the browser,
-        // both locally and on Vercel
+        // Two CORS policies: the live site only lets Vercel in,
+        // and localhost is only allowed when I run the API on my own computer
         services.AddCors(options =>
         {
-            options.AddPolicy("Frontend", policy =>
+            options.AddPolicy(FrontendPolicy, policy =>
             {
-                policy.WithOrigins(
-                          "http://localhost:3000",
-                          "https://stitchcraft-web.vercel.app")
-                      .AllowAnyMethod()
-                      .AllowAnyHeader();
+                policy.WithOrigins("https://stitchcraft-web.vercel.app")
+                      .WithMethods(AllowedMethods)
+                      .WithHeaders(AllowedHeaders);
+            });
+
+            options.AddPolicy(FrontendDevPolicy, policy =>
+            {
+                policy.WithOrigins("http://localhost:3000")
+                      .WithMethods(AllowedMethods)
+                      .WithHeaders(AllowedHeaders);
             });
         });
 
@@ -107,8 +121,8 @@ public static class Startup
             app.MapScalarApiReference();
         }
 
-        // Uses the CORS policy
-        app.UseCors("Frontend");
+        // Picks the right CORS policy: localhost on my computer, Vercel on Render
+        app.UseCors(app.Environment.IsDevelopment() ? FrontendDevPolicy : FrontendPolicy);
         app.UseAuthentication();
         app.UseAuthorization();
 
