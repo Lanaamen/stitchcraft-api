@@ -14,4 +14,6 @@ public class PatternDetailDto
     public string? SourceUrl { get; set; }
     public DateTime CreatedAt { get; set; }
     public List<PatternRowDto> Rows { get; set; } = new();
+    // True when someone has started this pattern, then the rows are locked
+    public bool HasProjects { get; set; }
 }

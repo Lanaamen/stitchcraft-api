@@ -51,11 +51,15 @@ public class PatternsController : ControllerBase
     public async Task<ActionResult<PatternDetailDto>> GetById(int id)
     {
         var pattern = await _patterns.GetByIdAsync(id, GetUserId());
-
         // 404 also for other people's patterns, so ids can't be guessed
         if (pattern is null) return NotFound();
+        
+        var dto = ToDetailDto(pattern);
 
-        return Ok(ToDetailDto(pattern));
+        // The edit form needs to know if the rows can be changed
+        dto.HasProjects = await _patterns.HasProjectsAsync(pattern.Id);
+
+        return Ok(dto);
     }
 
     // ---------- CREATE ----------
