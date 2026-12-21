@@ -25,4 +25,7 @@ public class UpdatePatternDto
     [Required]
     [MinLength(1, ErrorMessage = "Add at least one row.")]
     public List<string> Rows { get; set; } = new();
+    // EnumDataType stops numbers that aren't in the list, like 99
+    [EnumDataType(typeof(PatternCategory))]
+    public PatternCategory Category { get; set; }
 }

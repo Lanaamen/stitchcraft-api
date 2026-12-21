@@ -38,6 +38,7 @@ public class PatternsController : ControllerBase
             Id = p.Id,
             Title = p.Title,
             Craft = p.Craft,
+            Category = p.Category,
             Yarn = p.Yarn,
             HookSize = p.HookSize,
             CreatedAt = p.CreatedAt
@@ -80,6 +81,7 @@ public class PatternsController : ControllerBase
             UserId = GetUserId(),
             Title = dto.Title.Trim(),
             Craft = dto.Craft,
+            Category = dto.Category,
             Yarn = dto.Yarn,
             HookSize = dto.HookSize,
             Description = dto.Description,
@@ -126,6 +128,7 @@ public class PatternsController : ControllerBase
 
         pattern.Title = dto.Title.Trim();
         pattern.Craft = dto.Craft;
+        pattern.Category = dto.Category;
         pattern.Yarn = dto.Yarn;
         pattern.HookSize = dto.HookSize;
         pattern.Description = dto.Description;
@@ -166,6 +169,7 @@ public class PatternsController : ControllerBase
         Id = p.Id,
         Title = p.Title,
         Craft = p.Craft,
+        Category = p.Category,
         Yarn = p.Yarn,
         HookSize = p.HookSize,
         Description = p.Description,

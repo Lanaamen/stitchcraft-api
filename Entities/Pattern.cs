@@ -8,6 +8,7 @@ public class Pattern
     public User User { get; set; } = null!;
     public string Title { get; set; } = string.Empty;
     public CraftType Craft { get; set; }
+    public PatternCategory Category { get; set; }
     public string? Yarn { get; set; }
     public string? HookSize { get; set; }
     public string? Description { get; set; }

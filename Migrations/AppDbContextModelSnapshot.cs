@@ -162,6 +162,9 @@ namespace Stitchcraft.Api.Migrations
 
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
 
+                    b.Property<int>("Category")
+                        .HasColumnType("integer");
+
                     b.Property<string>("Craft")
                         .IsRequired()
                         .HasMaxLength(20)

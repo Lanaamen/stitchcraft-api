@@ -11,6 +11,7 @@ public class CreatePatternDto
     public string Title { get; set; } = string.Empty;
 
     public CraftType Craft { get; set; } // "Crochet" or "Knit"
+    public PatternCategory Category { get; set; } // "Amigurumi", "Clothing", etc.
 
     [StringLength(100)]
     public string? Yarn { get; set; }
