@@ -42,6 +42,7 @@ public class ProjectsController : ControllerBase
         {
             Id = p.Id,
             PatternTitle = p.Pattern.Title,
+            Category = p.Pattern.Category,
             DoneRows = p.RowProgress.Count(r => r.IsDone),
             TotalRows = p.RowProgress.Count,
             LastOpenedAt = p.LastOpenedAt,
@@ -212,6 +213,7 @@ public class ProjectsController : ControllerBase
             Id = p.Id,
             PatternId = p.PatternId,
             PatternTitle = p.Pattern.Title,
+            Category = p.Pattern.Category,
             IsFinished = p.IsFinished,
             DoneRows = p.RowProgress.Count(r => r.IsDone),
             TotalRows = p.RowProgress.Count,
