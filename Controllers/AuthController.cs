@@ -48,16 +48,24 @@ public class AuthController : ControllerBase
     }
 
     // POST /api/auth/login
-    // Checks the email and password and returns a JWT
+    // Checks the username or email and the password, and returns a JWT
     [HttpPost("login")]
     public async Task<ActionResult<AuthResponseDto>> Login(LoginDto dto)
     {
-        var user = await _userManager.FindByEmailAsync(dto.Email);
+        var login = dto.UserNameOrEmail.Trim();
 
+        // An @ means it's probably an email, so look there first.
+        // If nothing is found, try the other way, so both always work
+        var user = login.Contains('@')
+            ? await _userManager.FindByEmailAsync(login) ?? await _userManager.FindByNameAsync(login)
+            : await _userManager.FindByNameAsync(login) ?? await _userManager.FindByEmailAsync(login);
+
+        // Same message whether the user or the password is wrong,
+        // so nobody can find out which usernames exist
         if (user is null || !await _userManager.CheckPasswordAsync(user, dto.Password))
         {
-            _logger.LogWarning("Failed login attempt for {Email}", dto.Email);
-            return Unauthorized(new { error = "Wrong email or password" });
+            _logger.LogWarning("Failed login attempt for {Login}", login);
+            return Unauthorized(new { error = "Wrong username, email or password" });
         }
 
         _logger.LogInformation("User logged in: {UserName}", user.UserName);
